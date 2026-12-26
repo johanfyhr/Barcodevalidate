@@ -28,4 +28,33 @@ async function start() {
     const next = new Html5Qrcode('reader', {
       formatsToSupport: [F.EAN_13, F.EAN_8, F.UPC_A, F.UPC_E, F.CODE_128, F.CODE_39,
         F.ITF, F.QR_CODE, F.DATA_MATRIX],
-      expe
+      experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+      verbose: false
+    });
+    let done = false;
+    await next.start(
+      { facingMode: 'environment' },
+      { fps: 10, qrbox: (w, h) => ({ width: Math.floor(w * 0.9), height: Math.floor(h * 0.6) }) },
+      async (code, result) => {
+        if (done) return;
+        done = true;
+        await stop();
+        show(code, result.result.format?.formatName);
+        navigator.vibrate?.(100);
+      }
+    );
+    scanner = next;
+    $('scan').textContent = 'Close camera';
+  } catch (err) {
+    $('result').textContent = 'No camera. Allow camera access and try again. ' + err;
+  }
+  $('scan').disabled = false;
+}
+
+$('scan').addEventListener('click', start);
+$('manual').addEventListener('submit', event => {
+  event.preventDefault();
+  stop();
+  show($('code').value.trim());
+});
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js');
